@@ -23,6 +23,7 @@ const PRESETS = [
   ["render", "Render", "MCP_RENDER_URL", "MCP_RENDER_TOKEN"],
   ["stripe", "Stripe", "MCP_STRIPE_URL", "MCP_STRIPE_TOKEN"],
   ["sentry", "Sentry", "MCP_SENTRY_URL", "MCP_SENTRY_TOKEN"]
+  ["composio", "Composio Connect", "MCP_COMPOSIO_URL", "MCP_COMPOSIO_TOKEN"],
 ];
 
 function safeId(value) {
@@ -44,7 +45,9 @@ async function loadRegistry(req) {
     if (id === "gmail") url = url || "https://gmailmcp.googleapis.com/mcp/v1";
     if (id === "zoom") url = url || "https://zoom.us/mcp/meeting/streamable";
     if (id === "canva") url = url || "https://mcp.canva.com/mcp";
-
+    if (id === "composio") {
+  url = url || "https://connect.composio.dev/mcp";
+}
     if (id === "lukintosh") {
       url = url || "https://mcp.lukintosh.com/mcp";
       token = token || process.env.AVA_MCP_GATEWAY_TOKEN || "";
@@ -69,14 +72,16 @@ async function loadRegistry(req) {
       for (const item of Array.isArray(custom) ? custom : []) {
         if (!item?.url) continue;
         const id = safeId(item.id || item.name || `custom-${servers.length + 1}`);
-        servers.push({
-          id,
-          name: String(item.name || id),
-          url: String(item.url),
-          token: String(item.token || ""),
-          headers: item.headers && typeof item.headers === "object" ? item.headers : {},
-          preset: false
-        });
+servers.push({
+  id,
+  name,
+  url,
+  token: id === "composio" ? "" : token,
+  headers: id === "composio" && token
+    ? { "x-consumer-api-key": token }
+    : {},
+  preset: true
+});
       }
     } catch (error) {
       console.warn("Invalid MCP_SERVERS_JSON:", error.message);
